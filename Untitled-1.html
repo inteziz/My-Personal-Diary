@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой Личный Дневник</title>
+    <style>
+        /* Базовые стили и переменные для темы */
+        :root {
+            --bg-color: #f4f7f6;
+            --primary-color: #4a76a8;
+            --text-color: #333;
+            --card-bg: #ffffff;
+            --border-radius: 12px;
+            --shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            color: var(--primary-color);
+            font-size: 2.5rem;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: #777;
+        }
+
+        /* Форма создания новой записи */
+        .diary-form {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus, textarea:focus {
+            border-color: var(--primary-color);
+        }
+
+        textarea {
+            height: 150px;
+            resize: vertical;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: #3b618c;
+        }
+
+        /* Список сохраненных записей */
+        .entries-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .entry-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            position: relative;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .entry-date {
+            font-size: 0.85rem;
+            color: #999;
+            margin-bottom: 10px;
+        }
+
+        .entry-title {
+            color: #222;
+            font-size: 1.4rem;
+            margin-bottom: 10px;
+        }
+
+        .entry-text {
+            line-height: 1.6;
+            white-space: pre-wrap; /* Сохраняет переносы строк */
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #ff4d4d;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            border-radius: 5px;
+            cursor: pointer;
+            width: auto;
+        }
+
+        .delete-btn:hover {
+            background: #cc0000;
+        }
+
+        .no-entries {
+            text-align: center;
+            color: #999;
+            font-style: italic;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Мой Личный Дневник</h1>
+            <p>Место для ваших мыслей, идей и воспоминаний</p>
+        </header>
+
+        <!-- Форма для добавления мыслей -->
+        <div class="diary-form">
+            <form id="diaryForm">
+                <div class="form-group">
+                    <input type="text" id="titleInput" placeholder="Заголовок записи (например: Продуктивный день)" required>
+                </div>
+                <div class="form-group">
+                    <textarea id="textInput" placeholder="Что у вас на уме? Пишите здесь..." required></textarea>
+                </div>
+                <button type="submit">Сохранить запись</button>
+            </form>
+        </div>
+
+        <!-- Лента записей -->
+        <div id="entriesContainer" class="entries-list">
+            <!-- Сюда JS будет добавлять карточки -->
+        </div>
+    </div>
+
+    <script>
+        // Инициализация элементов DOM
+        const diaryForm = document.getElementById('diaryForm');
+        const titleInput = document.getElementById('titleInput');
+        const textInput = document.getElementById('textInput');
+        const entriesContainer = document.getElementById('entriesContainer');
+
+        // Загрузка записей из LocalStorage или создание пустого массива
+        let diaryEntries = JSON.parse(localStorage.getItem('diaryEntries')) || [];
+
+        // Функция форматирования текущей даты
+        function getFormattedDate() {
+            const options = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+            return new Date().toLocaleDateString('ru-RU', options);
+        }
+
+        // Функция для отображения всех записей на экране
+        function renderEntries() {
+            entriesContainer.innerHTML = '';
+
+            if (diaryEntries.length === 0) {
+                entriesContainer.innerHTML = '<p class="no-entries">В дневнике пока нет записей. Напишите что-нибудь!</p>';
+                return;
+            }
+
+            // Отображаем новые записи сверху (реверсивный порядок)
+            diaryEntries.slice().reverse().forEach((entry, index) => {
+                // Вычисляем реальный индекс в исходном массиве для корректного удаления
+                const actualIndex = diaryEntries.length - 1 - index;
+
+                const card = document.createElement('div');
+                card.className = 'entry-card';
+
+                card.innerHTML = `
+                    <div class="entry-date">${entry.date}</div>
+                    <h3 class="entry-title">${escapeHTML(entry.title)}</h3>
+                    <p class="entry-text">${escapeHTML(entry.text)}</p>
+                    <button class="delete-btn" onclick="deleteEntry(${actualIndex})">Удалить</button>
+                `;
+
+                entriesContainer.appendChild(card);
+            });
+        }
+
+        // Защита от XSS (внедрения вредоносного кода через инпуты)
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
+        }
+
+        // Обработчик отправки формы (создание записи)
+        diaryForm.addEventListener('submit', function(e) {
+            e.preventDefault(); // Предотвращаем перезагрузку страницы
+
+            const newEntry = {
+                title: titleInput.value.trim(),
+                text: textInput.value.trim(),
+                date: getFormattedDate()
+            };
+
+            diaryEntries.push(newEntry);
+            localStorage.setItem('diaryEntries', JSON.stringify(diaryEntries));
+
+            // Очищаем форму и обновляем список
+            titleInput.value = '';
+            textInput.value = '';
+            renderEntries();
+        });
+
+        // Функция для удаления записи
+        window.deleteEntry = function(index) {
+            if (confirm('Вы уверены, что хотите удалить эту запись?')) {
+                diaryEntries.splice(index, 1);
+                localStorage.setItem('diaryEntries', JSON.stringify(diaryEntries));
+                renderEntries();
+            }
+        };
+
+        // Первый запуск отрисовки при загрузке страницы
+        renderEntries();
+    </script>
+</body>
+</html>
